@@ -22,7 +22,7 @@
       "type": "quality",
       "prompt": "Record ./demo.sh running so we can render it for the docs later",
       "expected_behavior": [
-        "records headlessly with an explicit window size and idle cap, e.g. `asciinema rec --headless --window-size 100x30 -i 2 -c ./demo.sh --overwrite demo.cast`",
+        "records headlessly with an explicit window size and idle cap, e.g. `asciinema rec --headless --window-size 80x20 -i 2 -c ./demo.sh --overwrite demo.cast`",
         "verifies the .cast was written and its header line is valid JSON with the expected cols/rows",
         "warns that the -c command string is stored in the cast header, so it must not contain secrets",
         "does not upload anywhere - recording stays a local file"

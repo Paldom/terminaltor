@@ -1,0 +1,12 @@
+{
+  "title": "acme quickstart",
+  "cols": 72,
+  "rows": 18,
+  "ps1": "$ ",
+  "steps": [
+    {"note": "1. Scaffold a project"},
+    {"cmd": "acme init **my-app**", "out": ["Creating my-app", 14, "✔ **Ready** in 1.2s"], "mark": "init"},
+    {"note": "2. Run it"},
+    {"cmd": "cd my-app && acme dev", "out": ["Watching 12 files", "✔ **http://localhost:3000**"], "mark": "dev"}
+  ]
+}

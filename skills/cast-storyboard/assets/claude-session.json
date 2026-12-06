@@ -1,0 +1,14 @@
+{
+  "title": "acme-deploy skill in Claude Code",
+  "cols": 72,
+  "rows": 18,
+  "steps": [
+    {"claude": "~/acme-app"},
+    {"prompt": "ship the app to **staging** and tell me the URL", "mark": "ask"},
+    {"think": "Reading the skill", "secs": 1.0},
+    {"tool": "Skill(acme-deploy)", "out": ["Loaded skill"]},
+    {"tool": "Bash(acme build)", "out": ["Compiling 214 modules", 38, "✔ Built in 4.2s"], "secs": 1.2},
+    {"tool": "Bash(acme deploy --env staging)", "out": ["Uploading 3 assets", 12, "✔ **Live at https://staging.example.com**"], "secs": 1.4, "mark": "deploy"},
+    {"say": "Staging is live at **https://staging.example.com**. The build took 4.2s and `acme deploy` uploaded 3 assets.", "mark": "answer"}
+  ]
+}

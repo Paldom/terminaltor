@@ -1,0 +1,15 @@
+{
+  "title": "terminaltor: storyboard to clip",
+  "cols": 72,
+  "rows": 18,
+  "steps": [
+    {"claude": "~/acme-app"},
+    {"prompt": "make a tutorial clip of the **acme-deploy** skill for the launch video", "mark": "ask"},
+    {"think": "Reading the skill", "secs": 1.0},
+    {"tool": "Skill(cast-storyboard)", "out": ["Loaded skill"]},
+    {"tool": "Write(demo/deploy.json)", "out": ["Wrote 14 lines to demo/deploy.json"]},
+    {"tool": "Bash(storyboard_cast.py demo/deploy.json demo/deploy.cast)", "out": ["CUES (72x18, 10.6s)", 7, "**WROTE demo/deploy.cast** (136 events, 10.6s)"], "secs": 1.0, "mark": "compile"},
+    {"tool": "Bash(render_clip.py demo/deploy.cast demo/deploy.mp4)", "out": ["**OK demo/deploy.mp4 1920x1080 30fps** 12.6s"], "secs": 1.6, "mark": "render"},
+    {"say": "**demo/deploy.mp4** is ready for your timeline: 1080p, 30 fps, 40 px type. Nothing ran - every line comes from `demo/deploy.json`.", "mark": "answer"}
+  ]
+}

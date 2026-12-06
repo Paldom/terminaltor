@@ -1,7 +1,7 @@
 {
   "name": "terminaltor",
-  "description": "Agent Skills for recording, sanitizing, and rendering terminal session demos - capture real command walkthroughs with agents, redact sensitive output, and render polished casts for READMEs and docs.",
-  "version": "0.2.0",
+  "description": "Agent Skills for storyboarding, recording, sanitizing, and rendering terminal session demos - illustrate a CLI or agent session with large type and highlighted key lines, capture real runs, mock personal details, and render GIFs or video-ready clips.",
+  "version": "0.3.0",
   "author": {
     "name": "Paldom",
     "url": "https://github.com/Paldom"

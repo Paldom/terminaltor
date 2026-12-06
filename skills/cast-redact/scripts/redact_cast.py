@@ -6,6 +6,10 @@ events (e.g. typed characters echoed one event at a time) are still caught.
 Also scrubs header fields (command, title, env values). Never prints matched
 payload text. Never overwrites the input file.
 
+With --mock, machine identity (this computer's username and hostname, home
+paths, e-mail addresses, private IPs) is replaced by believable demo values
+instead of a redaction marker, so the recording still reads naturally.
+
 Modes:
   --scan          report findings (names/counts/locations only); exit 1 if any
   <in> <out>      apply redactions, write sanitized cast to <out>; exit 0
@@ -17,9 +21,11 @@ Exit codes: 0 = success/clean, 1 = scan found matches, 2 = error.
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
 import re
+import socket
 import sys
 import tempfile
 
@@ -51,6 +57,67 @@ PATH_PATTERNS = [
     ("home-path-linux", r"/home/(?!demo\b)[A-Za-z0-9._-]+", "/home/demo"),
 ]
 
+# Identity that is not a secret but dates and places a recording. Each
+# replacement is built so the rule cannot match its own output (idempotent).
+# Not part of a longer dotted number (an OID, a 5-part version).
+PRIVATE_IP = (
+    r"(?<![\d.])(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(?!\.?\d)"
+)
+# Names that identify nobody, or are mock values themselves: never touched.
+GENERIC_NAMES = {
+    *("root", "user", "users", "demo", "demo-host", "admin", "runner", "ubuntu", "dev", "test"),
+    *("localhost", "local", "example"),
+}
+# Hostnames that are also ordinary words ("Mac" is a stock macOS hostname).
+WORD_NAMES = {"mac", "macbook", "laptop", "desktop", "server", "host", "home", "pc"}
+# Escape sequences end in a letter or digit ("\x1b[32m", "\x1b(B", "\x1b7") that
+# glues onto the text after them and defeats every word-boundary check - and
+# shells colour their prompt, so that text is usually user@host. Rules therefore
+# match on a copy with these blanked out; same length, so offsets still hold.
+# OSC is left as is: window titles carry user@host and must stay scannable.
+ESCAPES = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b[()*+][0-9A-Za-z]|\x1b[0-9A-Za-z=>]")
+
+
+def blank_escapes(text):
+    return ESCAPES.sub(lambda m: " " * len(m.group()), text)
+
+
+def local_identity():
+    """(username, hostname) of this machine; looked up here, never printed."""
+    try:
+        user = getpass.getuser()
+    except (KeyError, OSError, ImportError):
+        user = ""
+    return user, socket.gethostname()
+
+
+def mock_rules(user, host):
+    """Rules that swap machine identity for demo values: home paths, the given
+    username and hostname (whole words, any case), e-mails, private IPs. A name
+    under 3 characters, or a hostname that is an ordinary word, is only replaced
+    in user@host form - as a bare word it would hit ordinary text."""
+    word, edge = "(?<![A-Za-z0-9]){}(?![A-Za-z0-9])", "(?![A-Za-z0-9-])"
+    hosts = [h for h in dict.fromkeys((host, host.split(".")[0])) if h]
+    names = [("local-hostname", h, "demo-host", "(?<=@){}(?![A-Za-z0-9])") for h in hosts]
+    names.append(("local-username", user, "demo", "(?<![A-Za-z0-9]){}(?=@)"))
+    names = [n for n in names if n[1] and n[1].lower() not in GENERIC_NAMES]
+    # user@this-host is a shell prompt and demo@demo-host its mock: neither is an
+    # e-mail. Nor is a package@1.2.3 version or a git@host:path remote.
+    own = "".join(rf"|(?i:{re.escape(v)}){edge}" for n, v, *_ in names if "host" in n)
+    email = (
+        rf"(?<![\w.%+-])(?!git@)[\w.%+-]+@(?!example\.|demo-host{edge}{own})"
+        rf"(?:[A-Za-z0-9-]+\.)+[A-Za-z]{{2,}}{edge}"
+    )
+    rules = [(name, re.compile(pat), repl) for name, pat, repl in PATH_PATTERNS]
+    rules.append(("email", re.compile(email), "user@example.com"))
+    rules.append(("private-ip", re.compile(PRIVATE_IP), "192.0.2.10"))  # TEST-NET-1
+    for name, value, repl, short in names:
+        bare = len(value) >= 3 and value.lower() not in WORD_NAMES
+        pattern = (word if bare else short).format(re.escape(value))
+        rules.append((name, re.compile(pattern, re.IGNORECASE), repl))
+    return rules
+
+
 # Every event code whose payload is a string gets scanned/redacted (o, i, m,
 # and any unknown future codes); non-string payloads pass through untouched.
 
@@ -59,7 +126,9 @@ def compile_rules(args):
     rules = []  # (name, compiled_regex, replacement)
     for name, pat in BUILTIN_PATTERNS:
         rules.append((name, re.compile(pat), REPL.format(name)))
-    if args.paths:
+    if args.mock:
+        rules += mock_rules(*local_identity())
+    elif args.paths:
         for name, pat, repl in PATH_PATTERNS:
             rules.append((name, re.compile(pat), repl))
     for i, spec in enumerate(args.pattern or []):
@@ -211,7 +280,7 @@ def process(path, rules, drop_input=False):
         joined, index = channel_view(lines, code)
         if not joined:
             continue
-        spans = find_spans(joined, rules)
+        spans = find_spans(blank_escapes(joined), rules)
         for s, _e, _repl, name in spans:
             first_line = next(lines[i][2] for i, a, b in index if a <= s < b)
             findings.append((name, f'events "{code}"', first_line))
@@ -272,7 +341,9 @@ def self_test():
             f.write(json.dumps(header) + "\n# a comment\n")
             for ev in events:
                 f.write(json.dumps(ev) + "\n")
-        ns = argparse.Namespace(paths=True, pattern=[r"hunter2[^\s]+"], replace_file=None)
+        ns = argparse.Namespace(
+            paths=True, mock=False, pattern=[r"hunter2[^\s]+"], replace_file=None
+        )
         rules = compile_rules(ns)
         lines, findings, replaced = process(src, rules)
         write_cast(lines, dst)
@@ -303,6 +374,46 @@ def self_test():
         assert abs(total_before - total_after) < 1e-6, (
             f"v3 cumulative timing changed: {total_before} -> {total_after}"
         )
+
+        # --mock: identity becomes demo values (not markers); typed prompts arrive
+        # one character per event and coloured ones directly after an escape.
+        def mocked(text, user="alice", host="Alices-MBP.local"):
+            src, dst = os.path.join(d, "mock.cast"), os.path.join(d, "mock.out.cast")
+            with open(src, "w", encoding="utf-8") as f:
+                f.write(json.dumps({"version": 3, "term": {"cols": 80, "rows": 24}}) + "\n")
+                f.writelines(json.dumps([0.01, "o", ch]) + "\n" for ch in text)
+            rules = mock_rules(user, host)
+            write_cast(process(src, rules)[0], dst)
+            assert not process(dst, rules)[1], f"mock rules are not idempotent on {text!r}"
+            return "".join(v[2] for k, v, _ in parse_cast(dst)[1] if k == "event")
+
+        zsh = "\r\x1b[0m\x1b[27m\x1b[24m\x1b[J"  # what zsh prints before every prompt
+        for text, want in (
+            ("alice@Alices-MBP.local:/Users/alice/app$ ", "demo@demo-host:/Users/demo/app$ "),
+            (zsh + "alice@Alices-MBP ~ % ", zsh + "demo@demo-host ~ % "),
+            ("\x1b[01;32malice@alices-mbp\x1b[0m:~$ ", "\x1b[01;32mdemo@demo-host\x1b[0m:~$ "),
+            ("\x1b]0;alice@Alices-MBP: ~/app\x07", "\x1b]0;demo@demo-host: ~/app\x07"),
+            ("alice@alices-mbp.lan", "demo@demo-host.lan"),
+            ("mail alice.w@corp.io.", "mail user@example.com."),
+            ("From: \x1b[32mbob@corp.io\x1b[0m", "From: \x1b[32muser@example.com\x1b[0m"),
+            (
+                "ip \x1b[36m192.168.1.20\x1b[0m, 10.0.0.7",
+                "ip \x1b[36m192.0.2.10\x1b[0m, 192.0.2.10",
+            ),
+        ):
+            assert mocked(text) == want, f"mock output wrong: {mocked(text)!r}"
+        for same in (
+            "malice 1.2.3.4 v10.2 oid 1.3.6.1.4.1.10.2.3.4 and 192.168.0.1.2.3.4",
+            "npm install lodash@4.17.21 @types/node@20.11.5 gopls@v0.14.2",
+            "git clone git@github.com:acme/app.git",
+        ):
+            assert mocked(same) == same, f"mocked something that is not identity: {mocked(same)!r}"
+        short = mocked("jo@pc7:~$ echo jo pc7", user="jo", host="pc7.local")
+        assert short == "demo@demo-host:~$ echo jo demo-host", f"short names: {short!r}"
+        tiny = mocked("jo@m1:~$ m1 jo", user="jo", host="m1")
+        assert tiny == "demo@demo-host:~$ m1 jo", f"two-letter names: {tiny!r}"
+        stock = mocked("alice@Mac ~ % Mac OS X, MAC address", host="Mac")
+        assert stock == "demo@demo-host ~ % Mac OS X, MAC address", f"word hostname: {stock!r}"
     print("self-test OK")
 
 
@@ -317,6 +428,12 @@ def main():
     )
     p.add_argument(
         "--paths", action="store_true", help="also rewrite /Users/<x> and /home/<x> to a demo user"
+    )
+    p.add_argument(
+        "--mock",
+        action="store_true",
+        help="replace machine identity (this user/host, home paths, e-mails, private IPs) "
+        "with demo values; includes --paths",
     )
     p.add_argument(
         "--pattern",

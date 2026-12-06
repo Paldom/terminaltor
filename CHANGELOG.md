@@ -7,6 +7,42 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
+### Added
+- `cast-storyboard`: illustrative mocked terminal sessions from a storyboard
+  JSON, compiled to an asciicast by a bundled script — Claude Code-style
+  session or plain shell, typed prompts, `**highlighted**` key lines with a
+  spotlight that fades the rest, `… +N lines` elisions, caption notes and cue
+  markers. Nothing is executed; over-wide lines, over-tall blocks and text
+  naming the local user, host or home directory are compile errors.
+- `cast-render`: `scripts/render_clip.py` exports a clip for another video's
+  timeline — exact canvas (1920x1080, square, portrait), constant frame rate,
+  type fitted to the canvas, padding in the theme's own background, verified
+  with ffprobe.
+- `cast-redact`: `--mock` replaces this machine's username and hostname, home
+  paths, e-mail addresses and private IPs with demo values instead of
+  redaction markers.
+
+### Changed
+- Large type is the default everywhere: `tape-demo`'s template is
+  `FontSize 32` on 1280x720 (was 18 on 1200x600), `cast-record` records at
+  80x20 (was 100x30), `cast-render` renders README GIFs at `--font-size 20`
+  (was 16) and documents the pixel math behind it.
+- `tape-demo` curates instead of dumping: hidden shell shims trim real output
+  to the highlights and colour the key line; agent and skill sessions route
+  to `cast-storyboard` rather than a tape that types `claude -p`.
+- README demo regenerated from a storyboard (`docs/demo/demo.json`) in place
+  of the VHS tape.
+- Descriptions reworded so a demo of a skill or agent session routes to
+  `cast-storyboard`; exclusions no longer reuse sibling trigger words.
+
+### Fixed
+- `cast-redact`: rules anchored on a word boundary (`KEY=value` assignments,
+  bearer tokens) missed text directly after an ANSI escape — a bold or
+  coloured secret scanned clean. Matching now runs on a copy with escape
+  sequences blanked out, so styled output and coloured prompts are covered.
+
 ## [0.2.0] - 2026-08-31
 
 ### Added

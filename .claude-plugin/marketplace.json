@@ -8,7 +8,7 @@
     {
       "name": "terminaltor",
       "source": ".",
-      "description": "Agent Skills for recording, sanitizing, and rendering terminal session demos - capture real command walkthroughs with agents, redact sensitive output, and render polished casts for READMEs and docs.",
+      "description": "Agent Skills for storyboarding, recording, sanitizing, and rendering terminal session demos - illustrate a CLI or agent session with large type and highlighted key lines, capture real runs, mock personal details, and render GIFs or video-ready clips.",
       "category": "development"
     }
   ]

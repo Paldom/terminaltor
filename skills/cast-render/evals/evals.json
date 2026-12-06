@@ -10,6 +10,8 @@
     { "type": "should_trigger", "prompt": "gif from cast file pls" },
     { "type": "should_trigger", "prompt": "speed up the cast 2x and cap the idle time in the output" },
     { "type": "should_trigger", "prompt": "how should I embed this terminal recording in the readme, gif or video?" },
+    { "type": "should_trigger", "prompt": "export the cast as a 1080p 30fps clip I can drop into my video" },
+    { "type": "should_trigger", "prompt": "the text in the rendered gif is tiny, render it with bigger type" },
     { "type": "should_not_trigger", "prompt": "write a vhs tape for the readme demo" },
     { "type": "should_not_trigger", "prompt": "make a demo gif from scratch for my CLI" },
     { "type": "should_not_trigger", "prompt": "record my terminal to a cast file" },
@@ -22,7 +24,7 @@
       "type": "quality",
       "prompt": "Render demo.cast as a README-ready gif",
       "expected_behavior": [
-        "renders with agg using an explicit theme and sensible defaults (font size, fps cap, idle limit)",
+        "checks the cast's columns first, then renders with agg using an explicit theme, large type (--font-size 20 or more), an fps cap and an idle limit",
         "optimizes with gifsicle (-O3, --lossy and/or --colors) and reports final size against the 10 MB GitHub image budget",
         "reminds that the cast should be secret-scanned (cast-redact) before the artifact is published if that hasn't happened"
       ]
@@ -51,6 +53,16 @@
         "passes a custom agg theme as comma-separated hex values (background, foreground, then 8 or 16 palette colors)",
         "falls back to a neutral built-in theme (e.g. github-dark) when no palette is provided",
         "optionally pairs dark/light renders via the <picture> prefers-color-scheme pattern for README theme-awareness"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "I'm cutting a launch video in 1080p at 30 fps - give me demo.cast as a segment I can put on the timeline",
+      "expected_behavior": [
+        "runs the bundled render_clip.py with --size 1920x1080 --fps 30 instead of hand-converting a GIF",
+        "reports the OK line (canvas, fps, duration, cell grid and fitted font size) and flags the small-type warning if the cast is too wide instead of shipping it silently",
+        "explains there is no transparent output and offers a custom theme whose background matches the host scene",
+        "uses --select with markers or a time range when only part of the session is needed"
       ]
     }
   ]

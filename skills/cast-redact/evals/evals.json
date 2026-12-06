@@ -10,6 +10,7 @@
     { "type": "should_trigger", "prompt": "scan demo.cast for secrets before we commit it" },
     { "type": "should_trigger", "prompt": "mask the AWS creds that got printed during the recording" },
     { "type": "should_trigger", "prompt": "our internal hostnames show up in the terminal capture, strip them out" },
+    { "type": "should_trigger", "prompt": "anonymize the recording - swap my username and hostname for mock values" },
     { "type": "should_not_trigger", "prompt": "remove the api key from my .env file" },
     { "type": "should_not_trigger", "prompt": "trim the boring middle part out of the cast" },
     { "type": "should_not_trigger", "prompt": "speed the recording up 2x" },
@@ -49,7 +50,8 @@
       "type": "quality",
       "prompt": "Scrub the recording of anything identifying my machine",
       "expected_behavior": [
-        "enables the path rules (home directories) and adds custom patterns for hostname/username via the pattern flags or a gitignored replace-file",
+        "runs the bundled script with --mock so this machine's username, hostname, home paths, e-mail addresses and private IPs become demo values rather than redaction markers",
+        "adds --pattern 'REGEX=>mock' rules (or a gitignored replace-file) for identifying strings --mock cannot know: other people's names, internal domains, public IPs",
         "does not pass literal secret values on the command line (uses a replace-file or built-in patterns)",
         "verifies with a final --scan that reports clean"
       ]

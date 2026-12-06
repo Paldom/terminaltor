@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![skills.sh](https://skills.sh/b/Paldom/terminaltor)](https://skills.sh/Paldom/terminaltor)
 
-Agent Skills for recording, sanitizing, and rendering terminal session demos - capture real command walkthroughs with agents, redact sensitive output, and render polished casts for READMEs and docs.
+Agent Skills for storyboarding, recording, sanitizing, and rendering terminal session demos - illustrate a CLI or agent session with large type and highlighted key lines, capture real runs, mock personal details, and render GIFs or video-ready clips.
 
 Agent Skills for [Claude Code](https://code.claude.com/docs/en/skills) (and any
 [Agent Skills](https://agentskills.io)-compatible tool). Each skill is a folder under
@@ -17,13 +17,15 @@ scripts/references — validated on every write, commit, and PR.
 
 ## Demo
 
-The pipeline demoing itself — record a session that "leaks" a fake token, scan
-it, scrub it, render the sanitized cast:
+A mocked Claude Code session, compiled from a 15-line storyboard — typed
+prompt, tool calls, the key lines highlighted, nothing executed:
 
-![Walkthrough: asciinema records a session, the bundled redact script finds and scrubs a leaked token, agg renders the sanitized cast to a GIF](docs/demo/demo.gif)
+![A mocked Claude Code session in large type: the user asks for a tutorial clip of a skill, Claude loads cast-storyboard, writes a storyboard, compiles it to a cast and renders a 1080p clip; the result lines are highlighted while the rest fades](docs/demo/demo.gif)
 
-This demo is itself demo-as-code: regenerate it from the repo root with
-`vhs docs/demo/demo.tape` (see the [tape-demo](skills/tape-demo/) skill).
+The demo is its own source: [`docs/demo/demo.json`](docs/demo/demo.json) is the
+storyboard. To regenerate it, ask your agent to recompile that file with
+[cast-storyboard](skills/cast-storyboard/) and render `docs/demo/demo.gif`
+with [cast-render](skills/cast-render/) at `--font-size 20`.
 
 ## Quick start
 
@@ -64,16 +66,20 @@ explicitly with `/<skill-name>`.
 
 | Skill | Description |
 | --- | --- |
-| [tape-demo](skills/tape-demo/) | Creates polished terminal demo GIFs/MP4s as code with VHS `.tape` scripts — simulated typing, themed terminal, hidden setup, reproducible re-renders for READMEs and docs. |
+| [cast-storyboard](skills/cast-storyboard/) | Builds an illustrative mocked terminal session from a storyboard JSON — Claude Code-style agent session or plain shell, typed prompts, highlighted key lines, elided noise, large type, nothing executed. |
+| [tape-demo](skills/tape-demo/) | Creates terminal demo GIFs/MP4s as code with VHS `.tape` scripts that run the real commands — simulated typing, large type, hidden setup that trims output to the highlights, reproducible re-renders. |
 | [cast-record](skills/cast-record/) | Records real terminal sessions to asciicast `.cast` files with asciinema 3.x — interactive or headless/scripted capture with clean-environment hygiene. |
-| [cast-redact](skills/cast-redact/) | Scrubs secrets, tokens, usernames, and machine paths from `.cast` recordings before publishing — bundled script catches secrets split across events and in headers. |
-| [cast-render](skills/cast-render/) | Renders `.cast` recordings into themed GIFs and MP4s with agg, gifsicle, and ffmpeg — trimming, pacing, brand/neutral themes, README embedding. |
+| [cast-redact](skills/cast-redact/) | Scrubs secrets and tokens from `.cast` recordings and swaps usernames, hostnames, and machine paths for mock values — bundled script catches values split across events and in headers. |
+| [cast-render](skills/cast-render/) | Renders `.cast` recordings into themed GIFs, MP4s, and exact-size constant-frame-rate clips for other videos with agg, gifsicle, and ffmpeg — large type, trimming, pacing, brand/neutral themes. |
 
-**Which skill?** No recording exists and you want a polished demo → `tape-demo`
-(demo-as-code, deterministic). Need the *real* session captured → `cast-record`.
-Have a `.cast` with sensitive content → `cast-redact`. Have a clean `.cast` and
-want a GIF/MP4 → `cast-render`. The capture pipeline composes:
-record → redact → render; a paste-ready orchestration prompt lives in
+**Which skill?** A tutorial, explainer, or marketing clip — or anything
+showing an AI agent or a skill at work → `cast-storyboard` (mocked, highlights
+only). A demo that must stay in sync with a real CLI → `tape-demo` (runs the
+commands, deterministic). Need the *real* session captured → `cast-record`.
+Have a `.cast` with secrets or personal details → `cast-redact`. Have a clean
+`.cast` and want a GIF, MP4, or a clip for another video → `cast-render`. The
+pipelines compose: storyboard → render, or record → redact → render; a
+paste-ready orchestration prompt lives in
 [docs/setup-prompt.md](docs/setup-prompt.md).
 
 ## Repository structure

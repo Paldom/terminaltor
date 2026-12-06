@@ -40,10 +40,10 @@ will be ignored."
 | Setting | Example | Notes |
 | --- | --- | --- |
 | Shell | `Set Shell "bash"` | avoid personal shell config |
-| FontSize | `Set FontSize 18` | px |
+| FontSize | `Set FontSize 32` | px; 32 on 1280×720 gives a 59 × 15 screen, 46 on 1920×1080 gives 64 × 15 (measured, Padding 32/48) |
 | FontFamily | `Set FontFamily "JetBrains Mono"` | must be system-installed |
-| Width / Height | `Set Width 1200` / `Set Height 600` | px, locks aspect |
-| Padding / Margin | `Set Padding 20` / `Set Margin 20` | px |
+| Width / Height | `Set Width 1280` / `Set Height 720` | px, locks aspect |
+| Padding / Margin | `Set Padding 32` / `Set Margin 20` | px |
 | MarginFill | `Set MarginFill "#674EFF"` | color or image behind terminal |
 | WindowBar | `Set WindowBar Colorful` | macOS-style chrome |
 | WindowBarSize | `Set WindowBarSize 40` | implemented; not in README docs |
@@ -51,7 +51,7 @@ will be ignored."
 | LineHeight / LetterSpacing | `Set LineHeight 1.4` | typography |
 | TypingSpeed | `Set TypingSpeed 50ms` | the one setting changeable mid-tape |
 | Theme | `Set Theme "GitHub Dark"` or inline JSON | see contract below |
-| Framerate | `Set Framerate 30` | drop to 5–10 for small GIFs |
+| Framerate | `Set Framerate 30` | drop to 5–10 for small GIFs; MP4 output measured at 25 fps on v0.10.0 whatever this says |
 | PlaybackSpeed | `Set PlaybackSpeed 2` | speed up final render |
 | LoopOffset | `Set LoopOffset 60%` | start GIF loop mid-way |
 | CursorBlink | `Set CursorBlink false` | steadier stills |

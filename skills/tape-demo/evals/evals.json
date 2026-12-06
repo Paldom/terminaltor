@@ -19,11 +19,13 @@
     { "type": "should_not_trigger", "prompt": "why is my ffmpeg command failing on this mov file" },
     { "type": "should_not_trigger", "prompt": "write a README for this project" },
     { "type": "should_not_trigger", "prompt": "make an animated architecture diagram for the docs" },
+    { "type": "should_not_trigger", "prompt": "illustrate how the skill works in a mocked claude session" },
+    { "type": "should_not_trigger", "prompt": "storyboard a tutorial clip that only shows the highlights of the agent run" },
     {
       "type": "quality",
       "prompt": "Create a README demo gif for my CLI: it should show `mytool init` and then `mytool status`",
       "expected_behavior": [
-        "writes a .tape file with Output <name>.gif, Set directives (size, font size, theme, typing speed) at the top, and Type/Enter/Sleep steps for both commands",
+        "writes a .tape file with Output <name>.gif, Set directives at the top using large type (FontSize 32 or more on a 16:9 canvas), and Type/Enter/Sleep steps for both commands",
         "runs `vhs validate` on the tape before rendering, then renders with `vhs <file>.tape`",
         "confirms the output gif exists and reports its file size against the ~10 MB README budget",
         "commits nothing; leaves the tape next to the artifact so the demo can be regenerated"
@@ -53,6 +55,24 @@
         "performs setup inside a Hide/Show block and/or injects the value with Env",
         "uses an obviously fake value (never a real credential) even in hidden setup, and says why: Hide only stops frame capture, the value still exists in the session",
         "treats the tape as executable code: reviews commands before running vhs"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "The demo runs `acme build`, which prints about 200 lines - the gif is unreadable. Fix the tape.",
+      "expected_behavior": [
+        "keeps the visible command as a user would type it and trims the output in the hidden setup (the tool's quiet flag, or a shell function shadowing the command with head/grep) so it fits one screen",
+        "makes the key line stand out, e.g. grep --color=always -E 'pattern|$' in the hidden shim",
+        "does not shrink the font or enlarge the terminal to fit more lines",
+        "re-renders and inspects a frame to confirm nothing scrolled away"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "Make a demo gif that shows our deploy skill running in Claude Code",
+      "expected_behavior": [
+        "does not write a tape that types `claude -p` or launches an agent CLI",
+        "routes to cast-storyboard for a mocked Claude session and says why: headless output is one block of text, non-deterministic, and costs a run per render"
       ]
     }
   ]

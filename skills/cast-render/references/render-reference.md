@@ -4,7 +4,8 @@ Verified against agg 1.9.0 (`agg --help` on a local install + official docs),
 gifsicle 1.96 man page, ffmpeg docs, and docs.github.com.
 
 **Contents:** [agg flags](#agg-flags) · [Custom themes](#custom-themes) ·
-[gifsicle](#gifsicle) · [GIF to MP4](#gif-to-mp4) ·
+[Type size and pixel math](#type-size-and-pixel-math) · [gifsicle](#gifsicle) ·
+[GIF to MP4](#gif-to-mp4) · [Clip for a video timeline](#clip-for-a-video-timeline) ·
 [GitHub embedding rules](#github-embedding-rules) · [Sources](#sources)
 
 ## agg flags
@@ -12,7 +13,7 @@ gifsicle 1.96 man page, ffmpeg docs, and docs.github.com.
 | Flag | Default | Purpose |
 | --- | --- | --- |
 | `--theme <name-or-hex-list>` | dracula | color theme (see below) |
-| `--font-size <px>` | 16 | glyph size (drives output pixel size) |
+| `--font-size <px>` | 16 | glyph size (drives output pixel size) — 16 is too small for demos; use 20+ |
 | `--font-family <list>` | — | full chain override (must start monospace) |
 | `--text-font-family` / `--emoji-font-family` | JetBrains Mono… / platform emoji | partial overrides |
 | `--font-dir <dir>` | — | extra font directories (repeatable) |
@@ -52,6 +53,25 @@ agg --theme 29283b,b3b0d6,535178,ef6487,5eca89,fdd877,65aef7,aa7ff0,43c1be,fffff
 VHS side of the same contract: a JSON object with named keys
 (`background`, `foreground`, `black`…`brightWhite`) — see the tape-demo skill.
 
+## Type size and pixel math
+
+Measured on agg 1.9.0 (default font and `--line-height 1.4`): the frame is
+`(cols + 2) × 0.6 × font-size` px wide and `(rows + 1) × 1.4 × font-size` px
+tall — one column of padding each side, half a row top and bottom.
+
+| Cast | `--font-size` | Frame |
+| --- | --- | --- |
+| 72 × 18 | 20 | 888 × 532 (README GIF) |
+| 72 × 18 | 40 | 1776 × 1064 (fits 1920×1080) |
+| 42 × 18 | 40 | 1056 × 1064 (fits 1080×1080) |
+| 42 × 33 | 40 | 1056 × 1904 (fits 1080×1920) |
+| 100 × 30 | 24 | 1469 × 1042 (largest that fits 1080p — small type) |
+
+Pages scale a wide image down to their content column, so past that width a
+bigger `--font-size` buys nothing: a 100-column GIF squeezed into a 900 px
+column shows under 9 px per character cell whatever it was rendered at.
+Columns, not font size, decide legibility.
+
 ## gifsicle
 
 ```bash
@@ -81,6 +101,43 @@ ffmpeg -i demo.gif -movflags +faststart -pix_fmt yuv420p \
   playback start.
 - Add `-c:v libx264` to be explicit (it is the default for `.mp4`).
 - Result is silent video (terminal recordings have no audio track).
+
+## Clip for a video timeline
+
+`scripts/render_clip.py IN.cast OUT.mp4` does this in one step and verifies
+the result; the equivalent by hand:
+
+```bash
+agg --font-size 40 --theme github-dark --fps-cap 30 --idle-time-limit 2 \
+  --last-frame-duration 2 demo.cast clip.gif
+ffmpeg -i clip.gif -vf "fps=30,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0x171b21,format=yuv420p" \
+  -c:v libx264 -crf 18 -an -movflags +faststart clip.mp4
+```
+
+- Font size: the largest whole number that keeps the frame inside the canvas
+  (table above). Padding instead of scaling keeps glyph edges sharp.
+- `pad … color=` must be the theme background or a seam shows; the script
+  samples it from the rendered frame, so custom themes work (`github-dark`
+  is `171b21`).
+- `fps=30` turns the GIF's variable frame delays into a constant frame rate —
+  editors and Remotion drift on variable-rate sources.
+- `--last-frame-duration` is the end hold; it replaces any pause the cast
+  ends with (measured: an 8.3 s cast ending in a 2.5 s pause renders 9.3 s
+  with a 1 s hold).
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `--size WxH` | `1920x1080` | canvas, even numbers |
+| `--fps N` | 30 | constant frame rate of the host video |
+| `--theme` | `github-dark` | agg theme name or custom hex list |
+| `--hold SECS` | 2 | how long the last frame stays up |
+| `--speed N` / `--idle SECS` | 1 / 2 | pacing, as in agg |
+| `--select SEL` | — | agg selector, e.g. `marker:ask..marker:answer` |
+| `--font-size PX` | fitted | smaller type than the fitted size; larger is an error (the frame is never scaled) |
+
+There is no transparent output: agg has no alpha, and keying the background
+with ffmpeg `colorkey` leaves dithered speckles on thin lines (tested on agg
+1.9.0 output). Match the background colour instead.
 
 ## GitHub embedding rules
 

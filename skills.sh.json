@@ -3,6 +3,13 @@
   "notGrouped": "bottom",
   "groupings": [
     {
+      "title": "Illustrate, don't dump",
+      "description": "Storyboard the session a tutorial needs - a mocked Claude Code or shell run in large type, key lines highlighted, noise elided, nothing executed.",
+      "skills": [
+        "cast-storyboard"
+      ]
+    },
+    {
       "title": "Demo as code",
       "description": "Script a terminal demo once and re-render it forever - no typos, no leaked machine state, pixel-identical on every run.",
       "skills": [
@@ -11,7 +18,7 @@
     },
     {
       "title": "Capture, scrub, ship",
-      "description": "Record the real thing, strip every secret it caught, and render a README-ready GIF or MP4 from the sanitized cast.",
+      "description": "Record the real thing, strip every secret and mock every personal detail it caught, and render a README-ready GIF or a clip sized for your video timeline.",
       "skills": [
         "cast-record",
         "cast-redact",
